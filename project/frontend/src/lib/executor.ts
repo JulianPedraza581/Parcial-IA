@@ -111,8 +111,26 @@ function removeFromPayload(runtime: WorldRuntime, itemId: string): PayloadItem |
 export function applyStep(
   scenario: Scenario,
   runtimeIn: WorldRuntime,
-  step: PlanStep,
+  stepIn: PlanStep,
 ): StepResult {
+
+const step = { ...stepIn }
+
+  // 1. Convertimos temporalmente a string para hacer la validación segura
+  const opStr = step.op as string
+  const directOps = ['ACTIVATE', 'REPAIR', 'OPEN_DOOR', 'RECHARGE', 'OPEN']
+
+  if (directOps.includes(opStr)) {
+    step.action = (opStr === 'OPEN' ? 'OPEN_DOOR' : opStr) as any
+    step.op = 'INTERACT'
+    step.target =
+      step.target ??
+      (step as any).station ??
+      (step as any).panel ??
+      (step as any).door ??
+      (step as any).charger
+  }
+
   const runtime = cloneRuntime(runtimeIn)
   const cap = scenario.robot.cargo_capacity
   const batMax = scenario.robot.battery_max
